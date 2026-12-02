@@ -10,6 +10,7 @@ class BlogModel extends Blog {
     required super.topics,
     required super.updatedAt,
     super.posterName,
+    super.deadline,
   });
 
   Map<String, dynamic> toJson() {
@@ -21,6 +22,14 @@ class BlogModel extends Blog {
       'fileorimage_url': fileOrImageUrl,
       'topics': topics,
       'updated_at': updatedAt.toIso8601String(),
+      'deadline': deadline?.toIso8601String(),
+    };
+  }
+
+  Map<String, dynamic> toCacheJson() {
+    return <String, dynamic>{
+      ...toJson(),
+      'poster_name': posterName,
     };
   }
 
@@ -30,11 +39,15 @@ class BlogModel extends Blog {
       posterId: map['poster_id'] as String,
       title: map['title'] as String,
       content: map['content'] as String,
-      fileOrImageUrl: map['fileorimage_url'] as String,
+      fileOrImageUrl: (map['fileorimage_url'] as String?) ?? '',
       topics: List<String>.from(map['topics'] ?? []),
       updatedAt: map['updated_at'] == null
           ? DateTime.now()
-          : DateTime.parse(map['updated_at']),
+          : DateTime.parse(map['updated_at'] as String),
+      posterName: map['poster_name'] as String?,
+      deadline: map['deadline'] == null
+          ? null
+          : DateTime.tryParse(map['deadline'] as String),
     );
   }
 
@@ -47,6 +60,8 @@ class BlogModel extends Blog {
     List<String>? topics,
     DateTime? updatedAt,
     String? posterName,
+    DateTime? deadline,
+    bool clearDeadline = false,
   }) {
     return BlogModel(
       id: id ?? this.id,
@@ -57,6 +72,7 @@ class BlogModel extends Blog {
       topics: topics ?? this.topics,
       updatedAt: updatedAt ?? this.updatedAt,
       posterName: posterName ?? this.posterName,
+      deadline: clearDeadline ? null : (deadline ?? this.deadline),
     );
   }
 }

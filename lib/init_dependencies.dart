@@ -9,18 +9,26 @@ import 'package:blog_app/features/auth/domain/usecases/user_login.dart';
 import 'package:blog_app/features/auth/domain/usecases/user_logout.dart';
 import 'package:blog_app/features/auth/domain/usecases/user_sign_up.dart';
 import 'package:blog_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:blog_app/features/blog/data/datasources/blog_local_data_source.dart';
 import 'package:blog_app/features/blog/data/datasources/blog_remote_data_source.dart';
 import 'package:blog_app/features/blog/data/repositories/blog_repository_impl.dart';
 import 'package:blog_app/features/blog/domain/repositories/blog_repository.dart';
+import 'package:blog_app/features/blog/domain/usecases/delete_blog.dart';
 import 'package:blog_app/features/blog/domain/usecases/get_all_blogs.dart';
+import 'package:blog_app/features/blog/domain/usecases/update_blog.dart';
 import 'package:blog_app/features/blog/domain/usecases/upload_blog.dart';
 import 'package:blog_app/features/blog/presentation/bloc/blog_bloc.dart';
+import 'package:blog_app/features/blog/presentation/cubit/bookmark_cubit.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final serviceLocator = GetIt.instance;
 
 Future<void> initDependencies() async {
+  final prefs = await SharedPreferences.getInstance();
+  serviceLocator.registerLazySingleton(() => prefs);
+
   _initAuth();
   _initBlog();
   final supabase = await Supabase.initialize(
@@ -36,19 +44,16 @@ Future<void> initDependencies() async {
 
 void _initAuth() {
   serviceLocator
-    // DataSource
     ..registerFactory<AuthRemoteDataSource>(
       () => AuthRemoteDataSourceImpl(
         serviceLocator(),
       ),
     )
-    // Repository
     ..registerFactory<AuthRepository>(
       () => AuthRepositoryImpl(
         serviceLocator(),
       ),
     )
-    // Usecases
     ..registerFactory(
       () => UserSignUp(
         serviceLocator(),
@@ -69,7 +74,6 @@ void _initAuth() {
         serviceLocator(),
       ),
     )
-    // Bloc
     ..registerLazySingleton(
       () => AuthBloc(
         userSignUp: serviceLocator(),
@@ -82,20 +86,31 @@ void _initAuth() {
 }
 
 void _initBlog() {
-  // DataSource
   serviceLocator
     ..registerFactory<BlogRemoteDataSource>(
       () => BlogRemoteDataSourceImpl(serviceLocator()),
     )
-    // Repository
+    ..registerFactory<BlogLocalDataSource>(
+      () => BlogLocalDataSourceImpl(serviceLocator()),
+    )
     ..registerFactory<BlogRepository>(
       () => BlogRepositoryImpl(
         serviceLocator(),
+        serviceLocator(),
       ),
     )
-    // Usecase
     ..registerFactory(
       () => UploadBlog(
+        serviceLocator(),
+      ),
+    )
+    ..registerFactory(
+      () => UpdateBlog(
+        serviceLocator(),
+      ),
+    )
+    ..registerFactory(
+      () => DeleteBlog(
         serviceLocator(),
       ),
     )
@@ -104,11 +119,15 @@ void _initBlog() {
         serviceLocator(),
       ),
     )
-    // Bloc
     ..registerLazySingleton(
       () => BlogBloc(
         uploadBlog: serviceLocator(),
+        updateBlog: serviceLocator(),
+        deleteBlog: serviceLocator(),
         getAllBlogs: serviceLocator(),
       ),
+    )
+    ..registerLazySingleton(
+      () => BookmarkCubit(serviceLocator()),
     );
 }

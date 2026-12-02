@@ -6,18 +6,23 @@ import 'package:blog_app/core/constants/constants.dart';
 import 'package:blog_app/core/theme/app_pallete.dart';
 import 'package:blog_app/core/utils/pick_image.dart';
 import 'package:blog_app/core/utils/show_snackbar.dart';
+import 'package:blog_app/features/blog/domain/entities/blog.dart';
 import 'package:blog_app/features/blog/presentation/bloc/blog_bloc.dart';
 import 'package:blog_app/features/blog/presentation/pages/blog_page.dart';
 import 'package:blog_app/features/blog/presentation/widgets/blog_editor.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 class AddNewBlogPage extends StatefulWidget {
-  static route() => MaterialPageRoute(
-        builder: (context) => const AddNewBlogPage(),
+  static route({Blog? blog}) => MaterialPageRoute(
+        builder: (context) => AddNewBlogPage(existingBlog: blog),
       );
-  const AddNewBlogPage({super.key});
+
+  final Blog? existingBlog;
+
+  const AddNewBlogPage({super.key, this.existingBlog});
 
   @override
   State<AddNewBlogPage> createState() => _AddNewBlogPageState();
@@ -29,6 +34,21 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
   final formKey = GlobalKey<FormState>();
   List<String> selectedTopics = [];
   File? fileOrImage;
+  DateTime? selectedDeadline;
+
+  bool get _isEditing => widget.existingBlog != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingBlog;
+    if (existing != null) {
+      titleController.text = existing.title;
+      contentController.text = existing.content;
+      selectedTopics = List<String>.from(existing.topics);
+      selectedDeadline = existing.deadline;
+    }
+  }
 
   void selectImageOrFile() async {
     final pickedFileOrImage = await pickFileOrImage();
@@ -39,8 +59,21 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
     }
   }
 
+  Future<void> _pickDeadline() async {
+    final now = DateTime.now();
+    final initial = selectedDeadline ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isBefore(DateTime(2020)) ? now : initial,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked != null) {
+      setState(() => selectedDeadline = picked);
+    }
+  }
+
   Widget displayFileOrImage(File file) {
-    // Cek apakah file adalah gambar berdasarkan ekstensi
     final fileName = file.path.split('/').last.toLowerCase();
 
     if (fileName.endsWith('.jpg') ||
@@ -48,9 +81,8 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
         fileName.endsWith('.jpeg') ||
         fileName.endsWith('.gif') ||
         fileName.endsWith('.webp')) {
-      // Jika file adalah gambar, tampilkan menggunakan Image.file
       return ClipRRect(
-        borderRadius: BorderRadius.circular(12), // Menambahkan border radius
+        borderRadius: BorderRadius.circular(12),
         child: Image.file(
           file,
           fit: BoxFit.cover,
@@ -63,24 +95,21 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
         ),
       );
     } else {
-      // Jika file bukan gambar, tampilkan fallback (contoh: nama file atau ikon)
       return ClipRRect(
-        borderRadius: BorderRadius.circular(12), // Menambahkan border radius
+        borderRadius: BorderRadius.circular(12),
         child: Container(
-          color: Colors.transparent, // Background warna lebih terang
+          color: Colors.transparent,
           padding: const EdgeInsets.all(16.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(Icons.insert_drive_file,
-                  size: 100,
-                  color: Colors.blueGrey), // Ikon file dengan warna berbeda
+                  size: 80, color: Colors.blueGrey),
               const SizedBox(height: 10),
               Text(
                 'Selected file: $fileName',
-                style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500), // Menambahkan fontWeight
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -92,17 +121,28 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
 
   void uploadBlog() {
     if (!formKey.currentState!.validate()) return;
-    if (fileOrImage == null) {
-      showSnackBar(context, 'Please select a file or image.');
-      return;
-    }
     if (selectedTopics.isEmpty) {
-      showSnackBar(context, 'Please select at least one topic.');
+      showSnackBar(context, 'Pilih minimal satu topik.');
       return;
     }
+
+    if (_isEditing) {
+      context.read<BlogBloc>().add(
+            BlogUpdate(
+              existingBlog: widget.existingBlog!,
+              title: titleController.text.trim(),
+              content: contentController.text.trim(),
+              topics: selectedTopics,
+              fileimage: fileOrImage,
+              deadline: selectedDeadline,
+            ),
+          );
+      return;
+    }
+
     final userState = context.read<AppUserCubit>().state;
     if (userState is! AppUserLoggedIn) {
-      showSnackBar(context, 'Please sign in again.');
+      showSnackBar(context, 'Silakan login kembali.');
       return;
     }
     context.read<BlogBloc>().add(
@@ -110,29 +150,33 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
             posterId: userState.user.id,
             title: titleController.text.trim(),
             content: contentController.text.trim(),
-            fileimage: fileOrImage!,
+            fileimage: fileOrImage,
             topics: selectedTopics,
+            deadline: selectedDeadline,
           ),
         );
   }
 
   @override
   void dispose() {
-    super.dispose();
     titleController.dispose();
     contentController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasExistingAttachment =
+        _isEditing && widget.existingBlog!.fileOrImageUrl.trim().isNotEmpty;
+
     return Scaffold(
       appBar: AppBar(
+        title: Text(_isEditing ? 'Edit Info' : 'Buat Info'),
         actions: [
           IconButton(
-            onPressed: () {
-              uploadBlog();
-            },
-            icon: Icon(Icons.done_rounded),
+            tooltip: _isEditing ? 'Simpan Perubahan' : 'Publikasikan',
+            onPressed: uploadBlog,
+            icon: const Icon(Icons.done_rounded),
           ),
         ],
       ),
@@ -140,7 +184,7 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
         listener: (context, state) {
           if (state is BlogFailure) {
             showSnackBar(context, state.error);
-          } else if (state is BlogUploadSuccess) {
+          } else if (state is BlogUploadSuccess || state is BlogUpdateSuccess) {
             Navigator.pushAndRemoveUntil(
               context,
               BlogPage.route(),
@@ -149,7 +193,7 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
           }
         },
         builder: (context, state) {
-          if(state is BlogLoading) {
+          if (state is BlogLoading) {
             return const Loader();
           }
           return SingleChildScrollView(
@@ -158,37 +202,35 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
               child: Form(
                 key: formKey,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     fileOrImage != null
                         ? GestureDetector(
                             onTap: selectImageOrFile,
-                            child: SizedBox(
-                                child: displayFileOrImage(
-                              fileOrImage!,
-                            )),
+                            child: displayFileOrImage(fileOrImage!),
                           )
                         : GestureDetector(
-                            onTap: () {
-                              selectImageOrFile();
-                            },
+                            onTap: selectImageOrFile,
                             child: DottedBorder(
                               color: AppPallete.borderColor,
                               dashPattern: const [10, 4],
-                              radius: Radius.circular(12),
+                              radius: const Radius.circular(12),
                               borderType: BorderType.RRect,
                               strokeCap: StrokeCap.round,
                               child: SizedBox(
-                                height: 120,
+                                height: 112,
                                 width: double.infinity,
-                                child: const Column(
+                                child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.folder_open, size: 32),
-                                    SizedBox(height: 15),
+                                    const Icon(Icons.folder_open, size: 30),
+                                    const SizedBox(height: 10),
                                     Text(
-                                      'Select your File or Image',
-                                      style: TextStyle(
-                                        fontSize: 15,
+                                      hasExistingAttachment
+                                          ? 'Ganti File atau Gambar (Opsional)'
+                                          : 'Pilih File atau Gambar (Opsional)',
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
                                         fontFamily: 'Poppins',
                                       ),
                                     ),
@@ -197,9 +239,7 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
                               ),
                             ),
                           ),
-                    const SizedBox(
-                      height: 12,
-                    ),
+                    const SizedBox(height: 12),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -219,8 +259,12 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
                                   child: Chip(
                                     label: Text(
                                       e,
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: selectedTopics.contains(e)
+                                            ? Colors.white
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                       ),
                                     ),
                                     color: WidgetStateProperty.all(
@@ -241,20 +285,41 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
                             .toList(),
                       ),
                     ),
-                    const SizedBox(
-                      height: 16,
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _pickDeadline,
+                            icon: const Icon(Icons.event_outlined, size: 18),
+                            label: Text(
+                              selectedDeadline == null
+                                  ? 'Tambah Deadline (Opsional)'
+                                  : 'Deadline: ${DateFormat('d MMM yyyy').format(selectedDeadline!)}',
+                            ),
+                          ),
+                        ),
+                        if (selectedDeadline != null) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Hapus Deadline',
+                            onPressed: () =>
+                                setState(() => selectedDeadline = null),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ],
                     ),
+                    const SizedBox(height: 16),
                     BlogEditor(
                       controller: titleController,
-                      hintText: 'Blog Title',
+                      hintText: 'Judul Info',
                     ),
-                    const SizedBox(
-                      height: 12,
-                    ),
+                    const SizedBox(height: 12),
                     BlogEditor(
                       controller: contentController,
-                      hintText: 'Blog Content',
-                    )
+                      hintText: 'Isi / Catatan Lengkap',
+                    ),
                   ],
                 ),
               ),

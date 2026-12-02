@@ -17,6 +17,7 @@ class UploadBlog implements UseCase<Blog, UploadBlogParams> {
       content: params.content,
       posterId: params.posterId,
       topics: params.topics,
+      deadline: params.deadline,
     );
   }
 }
@@ -25,14 +26,16 @@ class UploadBlogParams {
   final String posterId;
   final String title;
   final String content;
-  final File fileimage;
+  final File? fileimage;
   final List<String> topics;
+  final DateTime? deadline;
 
   UploadBlogParams({
     required this.posterId,
     required this.title,
     required this.content,
-    required this.fileimage,
+    this.fileimage,
     required this.topics,
+    this.deadline,
   });
 }

@@ -4,6 +4,7 @@ import 'package:blog_app/core/theme/theme_cubit.dart';
 import 'package:blog_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:blog_app/features/auth/presentation/pages/login_page.dart';
 import 'package:blog_app/features/blog/presentation/bloc/blog_bloc.dart';
+import 'package:blog_app/features/blog/presentation/cubit/bookmark_cubit.dart';
 import 'package:blog_app/features/blog/presentation/pages/blog_page.dart';
 import 'package:blog_app/init_dependencies.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,9 @@ void main() async {
       ),
       BlocProvider(
         create: (_) => serviceLocator<ThemeCubit>(),
+      ),
+      BlocProvider(
+        create: (_) => serviceLocator<BookmarkCubit>(),
       ),
     ],
     child: const MyApp(),

@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract interface class BlogRemoteDataSource {
   Future<BlogModel> uploadBlog(BlogModel blog);
+  Future<BlogModel> updateBlog(BlogModel blog);
+  Future<void> deleteBlog(String blogId);
   Future<String> uploadBlogFileImage({
     required File fileImage,
     required BlogModel blog,
@@ -29,12 +31,40 @@ class BlogRemoteDataSourceImpl implements BlogRemoteDataSource {
   }
 
   @override
-  Future<String> uploadBlogFileImage(
-      {required File fileImage, required BlogModel blog}) async {
+  Future<BlogModel> updateBlog(BlogModel blog) async {
     try {
-      await supabaseClient.storage
-          .from('blog_fileorImage')
-          .upload(blog.id, fileImage);
+      final blogData = await supabaseClient
+          .from('blogs')
+          .update(blog.toJson())
+          .eq('id', blog.id)
+          .select();
+
+      return BlogModel.fromJson(blogData.first);
+    } catch (e) {
+      throw ServerException(e.toString());
+    }
+  }
+
+  @override
+  Future<void> deleteBlog(String blogId) async {
+    try {
+      await supabaseClient.from('blogs').delete().eq('id', blogId);
+    } catch (e) {
+      throw ServerException(e.toString());
+    }
+  }
+
+  @override
+  Future<String> uploadBlogFileImage({
+    required File fileImage,
+    required BlogModel blog,
+  }) async {
+    try {
+      await supabaseClient.storage.from('blog_fileorImage').upload(
+            blog.id,
+            fileImage,
+            fileOptions: const FileOptions(upsert: true),
+          );
       return supabaseClient.storage
           .from('blog_fileorImage')
           .getPublicUrl(blog.id);
@@ -51,7 +81,7 @@ class BlogRemoteDataSourceImpl implements BlogRemoteDataSource {
       return blogs
           .map(
             (blog) => BlogModel.fromJson(blog).copyWith(
-              posterName: blog['profiles']['name'],
+              posterName: blog['profiles']?['name'] as String?,
             ),
           )
           .toList();

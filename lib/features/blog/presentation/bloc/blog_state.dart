@@ -12,9 +12,11 @@ final class BlogFailure extends BlogState {
   BlogFailure(this.error);
 }
 
-final class BlogUploadSuccess extends BlogState {
-  
-}
+final class BlogUploadSuccess extends BlogState {}
+
+final class BlogUpdateSuccess extends BlogState {}
+
+final class BlogDeleteSuccess extends BlogState {}
 
 final class BlogDisplaySucccess extends BlogState {
   final List<Blog> blogs;
