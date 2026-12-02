@@ -1,8 +1,10 @@
 int calculateReadingTime(String content) {
-  final wordCount = content.split(RegExp(r'\s+')).length;
-  // speed = d/t
-
-  final readingTime = wordCount / 225  ;
+  final trimmed = content.trim();
+  if (trimmed.isEmpty) {
+    return 0;
+  }
+  final wordCount = trimmed.split(RegExp(r'\s+')).length;
+  final readingTime = wordCount / 225;
 
   return readingTime.ceil();
 }

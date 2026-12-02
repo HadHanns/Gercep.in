@@ -14,6 +14,7 @@ abstract interface class AuthRemoteDataSource {
     required String password,
   });
   Future<UserModel?> getCurrentUserData();
+  Future<void> logout();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -34,7 +35,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         email: email,
       );
       if (response.user == null) {
-        throw ServerException('Failed to sign up');
+        throw ServerException('Failed to sign in');
       }
       return UserModel.fromJson(response.user!.toJson());
     } catch (e) {
@@ -54,7 +55,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         'name': name,
       });
       if (response.user == null) {
-        throw ServerException('Failed to sign up');
+        throw ServerException('Failed to sign in');
       }
       return UserModel.fromJson(response.user!.toJson());
     } catch (e) {
@@ -70,12 +71,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
               'id',
               currentUserSession!.user.id,
             );
-            return UserModel.fromJson(userData.first).copyWith(
-              email: currentUserSession!.user.email,
-            );
+        if (userData.isEmpty) {
+          return null;
+        }
+        return UserModel.fromJson(userData.first).copyWith(
+          email: currentUserSession!.user.email,
+        );
       }
 
       return null;
+    } catch (e) {
+      throw ServerException(e.toString());
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      await supabaseClient.auth.signOut();
     } catch (e) {
       throw ServerException(e.toString());
     }

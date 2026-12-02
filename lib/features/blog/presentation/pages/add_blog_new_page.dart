@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:blog_app/core/common/cubits/app_user/app_user_cubit.dart';
 import 'package:blog_app/core/common/widgets/loader.dart';
+import 'package:blog_app/core/constants/constants.dart';
 import 'package:blog_app/core/theme/app_pallete.dart';
 import 'package:blog_app/core/utils/pick_image.dart';
 import 'package:blog_app/core/utils/show_snackbar.dart';
@@ -44,9 +45,9 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
 
     if (fileName.endsWith('.jpg') ||
         fileName.endsWith('.png') ||
-        fileName.endsWith('.zip') ||
         fileName.endsWith('.jpeg') ||
-        fileName.endsWith('.gif')) {
+        fileName.endsWith('.gif') ||
+        fileName.endsWith('.webp')) {
       // Jika file adalah gambar, tampilkan menggunakan Image.file
       return ClipRRect(
         borderRadius: BorderRadius.circular(12), // Menambahkan border radius
@@ -90,21 +91,29 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
   }
 
   void uploadBlog() {
-    if (formKey.currentState!.validate() &&
-        selectedTopics.isNotEmpty &&
-        fileOrImage != null) {
-      final posterId =
-          (context.read<AppUserCubit>().state as AppUserLoggedIn).user.id;
-      context.read<BlogBloc>().add(
-            BlogUpload(
-              posterId: posterId,
-              title: titleController.text.trim(),
-              content: contentController.text.trim(),
-              fileimage: fileOrImage!,
-              topics: selectedTopics,
-            ),
-          );
+    if (!formKey.currentState!.validate()) return;
+    if (fileOrImage == null) {
+      showSnackBar(context, 'Please select a file or image.');
+      return;
     }
+    if (selectedTopics.isEmpty) {
+      showSnackBar(context, 'Please select at least one topic.');
+      return;
+    }
+    final userState = context.read<AppUserCubit>().state;
+    if (userState is! AppUserLoggedIn) {
+      showSnackBar(context, 'Please sign in again.');
+      return;
+    }
+    context.read<BlogBloc>().add(
+          BlogUpload(
+            posterId: userState.user.id,
+            title: titleController.text.trim(),
+            content: contentController.text.trim(),
+            fileimage: fileOrImage!,
+            topics: selectedTopics,
+          ),
+        );
   }
 
   @override
@@ -168,7 +177,7 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
                               radius: Radius.circular(12),
                               borderType: BorderType.RRect,
                               strokeCap: StrokeCap.round,
-                              child: Container(
+                              child: SizedBox(
                                 height: 120,
                                 width: double.infinity,
                                 child: const Column(
@@ -194,13 +203,7 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
-                        children: [
-                          'Liburan',
-                          'Tugas',
-                          'Jadwal',
-                          'Materi Dosen',
-                          'Info Kampus',
-                        ]
+                        children: Constants.topics
                             .map(
                               (e) => Padding(
                                 padding: const EdgeInsets.all(4.0),
@@ -216,16 +219,15 @@ class _AddNewBlogPageState extends State<AddNewBlogPage> {
                                   child: Chip(
                                     label: Text(
                                       e,
-                                      style: TextStyle(
-                                        color: Colors
-                                            .white, // Ubah warna teks menjadi putih
+                                      style: const TextStyle(
+                                        color: Colors.white,
                                       ),
                                     ),
-                                    color: MaterialStateProperty.all(
+                                    color: WidgetStateProperty.all(
                                       selectedTopics.contains(e)
                                           ? const Color.fromARGB(
                                               255, 85, 197, 89)
-                                          : null, // Default color jika tidak terpilih
+                                          : null,
                                     ),
                                     side: selectedTopics.contains(e)
                                         ? null

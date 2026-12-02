@@ -45,37 +45,51 @@ class _LoginPageState extends State<LoginPage> {
             if(state is AuthLoading) {
               return const Loader();
             }
-            return Form(
-              key: formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text.rich(
-                    TextSpan(
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        TextSpan(
-                          text: 'Sign ',
-                          style: TextStyle(
-                            fontSize: 40,
-                            fontWeight: FontWeight.bold,
-                            color: AppPallete.whiteColor,
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Sign ',
+                                style: TextStyle(
+                                  fontSize: 38,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                              const TextSpan(
+                                text: 'In!',
+                                style: TextStyle(
+                                  fontSize: 38,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppPallete.blueColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        TextSpan(
-                          text: 'In!',
+                        const SizedBox(height: 8),
+                        Text(
+                          'Info kampus, tugas, dan materi dalam satu tempat.',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 40,
-                            fontWeight: FontWeight.bold,
-                            color:
-                                AppPallete.blueColor, // Atur sesuai kebutuhan
+                            fontSize: 13.5,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.65),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    height: 20,
-                  ),
+                        const SizedBox(height: 28),
                   AuthField(
                     hintText: 'Email',
                     controller: emailController,
@@ -131,6 +145,9 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ],
+              ),
+                  ),
+                ),
               ),
             );
           },

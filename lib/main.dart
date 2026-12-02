@@ -1,5 +1,6 @@
 import 'package:blog_app/core/common/cubits/app_user/app_user_cubit.dart';
 import 'package:blog_app/core/theme/theme.dart';
+import 'package:blog_app/core/theme/theme_cubit.dart';
 import 'package:blog_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:blog_app/features/auth/presentation/pages/login_page.dart';
 import 'package:blog_app/features/blog/presentation/bloc/blog_bloc.dart';
@@ -21,6 +22,9 @@ void main() async {
       ),
       BlocProvider(
         create: (_) => serviceLocator<BlogBloc>(),
+      ),
+      BlocProvider(
+        create: (_) => serviceLocator<ThemeCubit>(),
       ),
     ],
     child: const MyApp(),
@@ -44,20 +48,26 @@ class _MyAppState extends State<MyApp> {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'GercepIn',
-        theme: AppTheme.darkThemeMode,
-        home: BlocSelector<AppUserCubit, AppUserState, bool>(
-          selector: (state) {
-            return state is AppUserLoggedIn;
-          },
-          builder: (context, isLoggedIn) {
-            if (isLoggedIn) {
-              return const BlogPage();
-            }
-            return const LoginPage();
-          },
-        ));
+    return BlocBuilder<ThemeCubit, ThemeMode>(
+      builder: (context, themeMode) {
+        return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'GercepIn',
+            theme: AppTheme.lightThemeMode,
+            darkTheme: AppTheme.darkThemeMode,
+            themeMode: themeMode,
+            home: BlocSelector<AppUserCubit, AppUserState, bool>(
+              selector: (state) {
+                return state is AppUserLoggedIn;
+              },
+              builder: (context, isLoggedIn) {
+                if (isLoggedIn) {
+                  return const BlogPage();
+                }
+                return const LoginPage();
+              },
+            ));
+      },
+    );
   }
 }

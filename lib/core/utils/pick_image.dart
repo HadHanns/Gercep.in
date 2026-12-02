@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 
 Future<File?> pickFileOrImage() async {
   try {
@@ -13,7 +14,7 @@ Future<File?> pickFileOrImage() async {
     }
     return null; // Jika pengguna membatalkan pemilihan
   } catch (e) {
-    print('Error picking file: $e'); // Menangani kesalahan
+    debugPrint('Error picking file: $e');
     return null;
   }
 }
